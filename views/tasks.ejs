@@ -85,11 +85,6 @@
       outline-offset: 3px;
     }
 
-    nav button:disabled {
-      background: #344762;
-      color: #e0e6ef;
-    }
-
     .user-options {
       display: flex;
       justify-content: flex-end;
@@ -121,8 +116,10 @@
 
     .task-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit,
-          minmax(min(100%, 300px), 1fr));
+      grid-template-columns: repeat(
+        auto-fit,
+        minmax(min(100%, 300px), 1fr)
+      );
       gap: 20px;
     }
 
@@ -229,16 +226,17 @@
 
         <nav aria-label="Main navigation">
           <a href="/tasks" aria-current="page">Tasks</a>
-          <button type="button" disabled>
-            Dashboard - Coming Soon
-          </button>
+          <a href="/dashboard">Dashboard</a>
         </nav>
       </div>
+
       <div class="user-options">
         <b><%= user.name %></b>
+
         <form method="post" action="/auth/logout">
           <button type="submit">Log out</button>
         </form>
+
         <!-- <a>change password</a> -->
       </div>
     </div>
@@ -252,102 +250,110 @@
     <h2>Team Tasks</h2>
 
     <% if (isPreview) { %>
-    <p class="preview-note">
-      Preview - sample tasks for testing the layout.
-    </p>
+      <p class="preview-note">
+        Preview - sample tasks for testing the layout.
+      </p>
     <% } %>
 
     <% if (tasks.length === 0) { %>
-    <section class="empty-state">
-      <h3>No tasks found</h3>
-      <p>Tasks will appear here after they are created.</p>
-    </section>
+      <section class="empty-state">
+        <h3>No tasks found</h3>
+        <p>Tasks will appear here after they are created.</p>
+      </section>
     <% } else { %>
-    <section class="task-grid" aria-label="Task list">
-      <% tasks.forEach((task) => {
-            const priority = String(task.priority || "")
-              .trim()
-              .toLowerCase();
+      <section class="task-grid" aria-label="Task list">
+        <% tasks.forEach((task) => {
+          const priority = String(task.priority || "")
+            .trim()
+            .toLowerCase();
 
-            const priorityLabels = {
-              high: "High",
-              medium: "Medium",
-              low: "Low"
-            };
+          const priorityLabels = {
+            high: "High",
+            medium: "Medium",
+            low: "Low"
+          };
 
-            const hasPriority = Object.prototype.hasOwnProperty.call(
-              priorityLabels,
-              priority
-            );
+          const hasPriority = Object.prototype.hasOwnProperty.call(
+            priorityLabels,
+            priority
+          );
 
-            const priorityClass = hasPriority ? priority : "unset";
-            const priorityLabel = hasPriority
-              ? priorityLabels[priority]
-              : "Not set";
+          const priorityClass = hasPriority ? priority : "unset";
 
-            const statusKey = String(task.status || "")
-              .trim()
-              .toLowerCase()
-              .replace(/[_-]+/g, " ")
-              .replace(/\s+/g, " ");
+          const priorityLabel = hasPriority
+            ? priorityLabels[priority]
+            : "Not set";
 
-            const statusClasses = {
-              pending: "open",
-              open: "open",
-              "in progress": "in-progress",
-              completed: "completed"
-            };
+          const statusKey = String(task.status || "")
+            .trim()
+            .toLowerCase()
+            .replace(/[_-]+/g, " ")
+            .replace(/\s+/g, " ");
 
-            const statusLabels = {
-              pending: "Open",
-              open: "Open",
-              "in progress": "In Progress",
-              completed: "Completed"
-            };
+          const statusClasses = {
+            new: "open",
+            pending: "open",
+            open: "open",
+            "in progress": "in-progress",
+            completed: "completed"
+          };
 
-            const hasStatus = Object.prototype.hasOwnProperty.call(
-              statusClasses,
-              statusKey
-            );
+          const statusLabels = {
+            new: "Open",
+            pending: "Open",
+            open: "Open",
+            "in progress": "In Progress",
+            completed: "Completed"
+          };
 
-            const statusClass = hasStatus
-              ? statusClasses[statusKey]
-              : "unset";
+          const hasStatus = Object.prototype.hasOwnProperty.call(
+            statusClasses,
+            statusKey
+          );
 
-            const statusLabel = hasStatus
-              ? statusLabels[statusKey]
-              : (task.status || "Not set");
-          %>
-      <article class="task-card">
-        <h3><%= task.title %></h3>
+          const statusClass = hasStatus
+            ? statusClasses[statusKey]
+            : "unset";
 
-        <span class="badge priority-<%= priorityClass %>">
-          Priority: <%= priorityLabel %>
-        </span>
+          const statusLabel = hasStatus
+            ? statusLabels[statusKey]
+            : (task.status || "Not set");
+        %>
+          <article class="task-card">
+            <h3><%= task.title %></h3>
 
-        <p class="task-body"><%= task.body || "No description provided." %></p>
+            <span class="badge priority-<%= priorityClass %>">
+              Priority: <%= priorityLabel %>
+            </span>
 
-        <dl class="task-details">
-          <div>
-            <dt>Due date</dt>
-            <dd><%= task.due_date || "No due date" %></dd>
-          </div>
+            <p class="task-body"><%= task.body || "No description provided." %></p>
 
-          <div>
-            <dt>Assigned to</dt>
-            <dd><%= task.assignee_email || "Unassigned" %></dd>
-          </div>
-        </dl>
+            <dl class="task-details">
+              <div>
+                <dt>Due date</dt>
+                <dd><%= task.due_date || "No due date" %></dd>
+              </div>
 
-        <span class="badge status-<%= statusClass %>">
-          Status: <%= statusLabel %>
-        </span>
-      </article>
-      <% }); %>
-    </section>
+              <div>
+                <dt>Assigned to</dt>
+                <dd><%= task.assignee_email || "Unassigned" %></dd>
+              </div>
+            </dl>
+
+            <span class="badge status-<%= statusClass %>">
+              Status: <%= statusLabel %>
+            </span>
+          </article>
+        <% }); %>
+      </section>
     <% } %>
   </main>
-  <script src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.11/dist/htmx.min.js" integrity="sha384-2OatzQy1H+Zd/IIrjr1TcuDGqLXeHhbooAyJY1KdQMKnr4LZ22k31GBLdYKHmVjg" crossorigin="anonymous"></script>
+
+  <script
+    src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.11/dist/htmx.min.js"
+    integrity="sha384-2OatzQy1H+Zd/IIrjr1TcuDGqLXeHhbooAyJY1KdQMKnr4LZ22k31GBLdYKHmVjg"
+    crossorigin="anonymous"
+  ></script>
 </body>
 
 </html>
