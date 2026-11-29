@@ -1,10 +1,21 @@
 import type { NextFunction, Request, Response } from "express";
 import * as Tasks from "../models/TaskModel.js";
+import {
+    FILTERABLE_FIELDS,
+    PRIORITY_VALUES,
+    SORTABLE_FIELDS,
+    STATUS_VALUES,
+} from "../types.js";
 import type {
     CreateTaskRequestBody,
     NewTask,
+    ParsedTasksQuery,
+    SortOrder,
+    TaskFilters,
     TaskPreview,
     TaskPriority,
+    TaskStatus,
+    TasksQuery,
 } from "../types.js";
 
 // Sample data used only for the layout preview.
@@ -14,7 +25,7 @@ const sampleTasks: TaskPreview[] = [
         body: "Add the header and task cards.",
         due_date: "2026-11-20",
         priority: "high",
-        status: "Open",
+        status: "open",
         assignee_email: "member1@example.com",
     },
     {
@@ -22,7 +33,7 @@ const sampleTasks: TaskPreview[] = [
         body: "Check the login form and its error messages.",
         due_date: "2026-11-21",
         priority: "medium",
-        status: "In Progress",
+        status: "in-progress",
         assignee_email: "member2@example.com",
     },
     {
@@ -30,30 +41,83 @@ const sampleTasks: TaskPreview[] = [
         body: "Read the setup instructions.",
         due_date: "2026-11-22",
         priority: "low",
-        status: "Completed",
+        status: "closed",
         assignee_email: null,
     },
 ];
+
+function parseTasksQuery(query: TasksQuery): ParsedTasksQuery {
+    let order: SortOrder = "desc";
+    let rawSort = typeof query.sort === "string" ? query.sort : "created";
+    if (rawSort.startsWith("-")) {
+        order = "desc";
+        rawSort = rawSort.slice(1);
+    }
+    else if (rawSort.startsWith("+")) {
+        order = "asc";
+        rawSort = rawSort.slice(1);
+    }
+
+    // Match sort field case-insensitively (e.g. "Created" -> "created").
+    const sort = SORTABLE_FIELDS.find((field) => field.toLowerCase() === rawSort.toLowerCase())
+        ?? "created";
+
+    // Keep only known filter fields with a non-empty string value.
+    // Values are lowercased so matching ignores case; team IDs are left as-is.
+    const filters: TaskFilters = {};
+    for (const field of FILTERABLE_FIELDS) {
+        const value = query[field];
+        if (typeof value === "string" && value.trim() !== "") {
+            const trimmed = value.trim();
+            filters[field] = field === "team" ? trimmed : trimmed.toLowerCase();
+        }
+    }
+
+    // Drop priority filter if it isn't a known priority value.
+    if (filters.priority !== undefined && !isTaskPriority(filters.priority)) {
+        delete filters.priority;
+    }
+
+    // Drop status filter if it isn't a known status value.
+    if (filters.status !== undefined && !isTaskStatus(filters.status)) {
+        delete filters.status;
+    }
+
+    return { filters, sort, order };
+}
 
 export function list(
     req: Request,
     res: Response,
     next: NextFunction
-) {
+): void {
     try {
         const isPreview = req.query.preview === "1";
+        if (isPreview) {
+            res.render("tasks", {
+                tasks: sampleTasks, isPreview,
+            });
+            return;
+        }
+        else {
+            const parsedQuery = parseTasksQuery(req.query);
+            res.render("tasks", {
+                tasks: Tasks.findFromQuery(parsedQuery),
+                isPreview,
+            });
+        }
 
-        res.render("tasks", {
-            tasks: isPreview ? sampleTasks : Tasks.findAll(),
-            isPreview,
-        });
     } catch (error) {
         next(error);
     }
 }
 
 function isTaskPriority(value: unknown): value is TaskPriority {
-    return value === "low" || value === "medium" || value === "high";
+    return (PRIORITY_VALUES as readonly unknown[]).includes(value);
+}
+
+function isTaskStatus(value: unknown): value is TaskStatus {
+    return (STATUS_VALUES as readonly unknown[]).includes(value);
 }
 
 export function create(

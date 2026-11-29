@@ -180,11 +180,17 @@
     }
 
     .priority-low,
-    .status-completed {
+    .status-closed {
       background: #e2f3e7;
       color: #216338;
     }
 
+    .status-blocked {
+      background: #ffe5e5;
+      color: #921f1f;
+    }
+
+    .status-new,
     .status-open {
       background: #e5edff;
       color: #244b91;
@@ -291,18 +297,21 @@
               .replace(/[_-]+/g, " ")
               .replace(/\s+/g, " ");
 
+            // Keys match STATUS_VALUES in src/types.ts ("-" normalized to " ").
             const statusClasses = {
-              pending: "open",
+              new: "new",
               open: "open",
               "in progress": "in-progress",
-              completed: "completed"
+              blocked: "blocked",
+              closed: "closed"
             };
 
             const statusLabels = {
-              pending: "Open",
+              new: "New",
               open: "Open",
               "in progress": "In Progress",
-              completed: "Completed"
+              blocked: "Blocked",
+              closed: "Closed"
             };
 
             const hasStatus = Object.prototype.hasOwnProperty.call(
