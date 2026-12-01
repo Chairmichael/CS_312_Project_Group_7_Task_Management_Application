@@ -261,6 +261,8 @@
     <p class="preview-note">
       Preview - sample tasks for testing the layout.
     </p>
+    <% } else { %>
+    <%- include('partials/taskcontrols') %>
     <% } %>
 
     <% if (tasks.length === 0) { %>

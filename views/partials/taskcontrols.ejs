@@ -1,0 +1,77 @@
+<%
+  // Option values match the query params parsed in TaskController.
+  const filterGroups = [
+    { label: "Priority", field: "priority", options: [
+      ["high", "High priority"], ["medium", "Medium priority"], ["low", "Low priority"]
+    ] },
+    { label: "Status", field: "status", options: [
+      ["new", "New"], ["open", "Open"], ["in-progress", "In Progress"],
+      ["blocked", "Blocked"], ["closed", "Closed"]
+    ] },
+    { label: "Created", field: "age", options: [
+      ["P1D", "Last 24 hours"], ["P7D", "Last 7 days"], ["P30D", "Last 30 days"]
+    ] },
+    { label: "Assignee", field: "assignee", options: [[user.email, "Assigned to me"]] }
+  ];
+
+  const sortOptions = [
+    ["-created", "Newest first"],
+    ["+created", "Oldest first"],
+    ["-priority", "Priority: high to low"],
+    ["+priority", "Priority: low to high"],
+    ["+title", "Title: A to Z"],
+    ["-title", "Title: Z to A"],
+    ["+status", "Status: new to closed"],
+    ["-status", "Status: closed to new"]
+  ];
+
+  const currentSort = (order === "asc" ? "+" : "-") + sort;
+
+  // The dropdown can only show one filter, so use the first active one it lists.
+  const activeGroup = filterGroups.find(({ field, options }) =>
+    options.some(([value]) => value.toLowerCase() === filters[field]));
+  const activeField = activeGroup ? activeGroup.field : "";
+%>
+<form action="/tasks" method="get" class="task-controls" autocomplete="off">
+  <div>
+    <label for="filter-select">Filter:</label>
+    <%# The select takes the name of the chosen option's field, e.g. ?priority=high %>
+    <select id="filter-select" name="<%= activeField %>"
+      onchange="this.name = this.selectedOptions[0].dataset.field; this.form.requestSubmit();">
+      <option value="" data-field="">All tasks</option>
+      <% filterGroups.forEach(({ label, field, options }) => { %>
+      <optgroup label="<%= label %>">
+        <% options.forEach(([value, text]) => { %>
+        <option value="<%= value %>" data-field="<%= field %>" <%= field === activeField && value.toLowerCase() === filters[field] ? "selected" : "" %>><%= text %></option>
+        <% }); %>
+      </optgroup>
+      <% }); %>
+    </select>
+  </div>
+
+  <div>
+    <label for="sort-select">Sort by:</label>
+    <select id="sort-select" name="sort" onchange="this.form.requestSubmit();">
+      <% sortOptions.forEach(([value, text]) => { %>
+      <option value="<%= value %>" <%= value === currentSort ? "selected" : "" %>><%= text %></option>
+      <% }); %>
+    </select>
+  </div>
+</form>
+<style>
+  .task-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 24px;
+    margin-bottom: 20px;
+  }
+
+  .task-controls select {
+    padding: 8px 12px;
+    border: 1px solid #d6deea;
+    border-radius: 6px;
+    background: white;
+    color: inherit;
+    font: inherit;
+  }
+</style>

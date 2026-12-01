@@ -104,6 +104,7 @@ export function list(
             res.render("tasks", {
                 tasks: Tasks.findFromQuery(parsedQuery),
                 isPreview,
+                ...parsedQuery,
             });
         }
 
