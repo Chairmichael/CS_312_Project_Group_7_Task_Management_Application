@@ -7,6 +7,7 @@ import type {
     SortOrder,
     Task,
     TaskPriority,
+    TaskStatus,
 } from "../types.js";
 
 // SQL expression used for each sort field
@@ -133,4 +134,12 @@ export function insertTask(task: NewTask): void {
         task.creator_email,
         task.team_id,
     );
+}
+
+// Returns false if no task has the given id.
+export function updateStatus(id: string, status: TaskStatus): boolean {
+    const result = db.prepare<[TaskStatus, string]>(
+        "UPDATE tasks SET status = ? WHERE id = ?"
+    ).run(status, id);
+    return result.changes > 0;
 }
