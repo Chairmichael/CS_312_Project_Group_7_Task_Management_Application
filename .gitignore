@@ -32,3 +32,5 @@ Thumbs.db
 tasks.db
 tasks.db-shm
 tasks.db-wal
+
+tasks-before-priority.db

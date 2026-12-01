@@ -85,11 +85,6 @@
       outline-offset: 3px;
     }
 
-    nav button:disabled {
-      background: #344762;
-      color: #e0e6ef;
-    }
-
     .user-options {
       display: flex;
       justify-content: flex-end;
@@ -121,8 +116,10 @@
 
     .task-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit,
-          minmax(min(100%, 300px), 1fr));
+      grid-template-columns: repeat(
+        auto-fit,
+        minmax(min(100%, 300px), 1fr)
+      );
       gap: 20px;
     }
 
@@ -235,16 +232,17 @@
 
         <nav aria-label="Main navigation">
           <a href="/tasks" aria-current="page">Tasks</a>
-          <button type="button" disabled>
-            Dashboard - Coming Soon
-          </button>
+          <a href="/dashboard">Dashboard</a>
         </nav>
       </div>
+
       <div class="user-options">
         <b><%= user.name %></b>
+
         <form method="post" action="/auth/logout">
           <button type="submit">Log out</button>
         </form>
+
         <!-- <a>change password</a> -->
       </div>
     </div>
@@ -266,10 +264,10 @@
     <% } %>
 
     <% if (tasks.length === 0) { %>
-    <section class="empty-state">
-      <h3>No tasks found</h3>
-      <p>Tasks will appear here after they are created.</p>
-    </section>
+      <section class="empty-state">
+        <h3>No tasks found</h3>
+        <p>Tasks will appear here after they are created.</p>
+      </section>
     <% } else { %>
     <section class="task-grid" aria-label="Task list">
       <% tasks.forEach((task) => {
@@ -358,7 +356,12 @@
     </section>
     <% } %>
   </main>
-  <script src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.11/dist/htmx.min.js" integrity="sha384-2OatzQy1H+Zd/IIrjr1TcuDGqLXeHhbooAyJY1KdQMKnr4LZ22k31GBLdYKHmVjg" crossorigin="anonymous"></script>
+
+  <script
+    src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.11/dist/htmx.min.js"
+    integrity="sha384-2OatzQy1H+Zd/IIrjr1TcuDGqLXeHhbooAyJY1KdQMKnr4LZ22k31GBLdYKHmVjg"
+    crossorigin="anonymous"
+  ></script>
 </body>
 
 </html>
