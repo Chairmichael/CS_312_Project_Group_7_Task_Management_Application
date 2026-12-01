@@ -177,11 +177,17 @@
     }
 
     .priority-low,
-    .status-completed {
+    .status-closed {
       background: #e2f3e7;
       color: #216338;
     }
 
+    .status-blocked {
+      background: #ffe5e5;
+      color: #921f1f;
+    }
+
+    .status-new,
     .status-open {
       background: #e5edff;
       color: #244b91;
@@ -250,9 +256,11 @@
     <h2>Team Tasks</h2>
 
     <% if (isPreview) { %>
-      <p class="preview-note">
-        Preview - sample tasks for testing the layout.
-      </p>
+    <p class="preview-note">
+      Preview - sample tasks for testing the layout.
+    </p>
+    <% } else { %>
+    <%- include('partials/taskcontrols') %>
     <% } %>
 
     <% if (tasks.length === 0) { %>
@@ -261,91 +269,91 @@
         <p>Tasks will appear here after they are created.</p>
       </section>
     <% } else { %>
-      <section class="task-grid" aria-label="Task list">
-        <% tasks.forEach((task) => {
-          const priority = String(task.priority || "")
-            .trim()
-            .toLowerCase();
+    <section class="task-grid" aria-label="Task list">
+      <% tasks.forEach((task) => {
+            const priority = String(task.priority || "")
+              .trim()
+              .toLowerCase();
 
-          const priorityLabels = {
-            high: "High",
-            medium: "Medium",
-            low: "Low"
-          };
+            const priorityLabels = {
+              high: "High",
+              medium: "Medium",
+              low: "Low"
+            };
 
-          const hasPriority = Object.prototype.hasOwnProperty.call(
-            priorityLabels,
-            priority
-          );
+            const hasPriority = Object.prototype.hasOwnProperty.call(
+              priorityLabels,
+              priority
+            );
 
-          const priorityClass = hasPriority ? priority : "unset";
+            const priorityClass = hasPriority ? priority : "unset";
+            const priorityLabel = hasPriority
+              ? priorityLabels[priority]
+              : "Not set";
 
-          const priorityLabel = hasPriority
-            ? priorityLabels[priority]
-            : "Not set";
+            const statusKey = String(task.status || "")
+              .trim()
+              .toLowerCase()
+              .replace(/[_-]+/g, " ")
+              .replace(/\s+/g, " ");
 
-          const statusKey = String(task.status || "")
-            .trim()
-            .toLowerCase()
-            .replace(/[_-]+/g, " ")
-            .replace(/\s+/g, " ");
+            // Keys match STATUS_VALUES in src/types.ts ("-" normalized to " ").
+            const statusClasses = {
+              new: "new",
+              open: "open",
+              "in progress": "in-progress",
+              blocked: "blocked",
+              closed: "closed"
+            };
 
-          const statusClasses = {
-            new: "open",
-            pending: "open",
-            open: "open",
-            "in progress": "in-progress",
-            completed: "completed"
-          };
+            const statusLabels = {
+              new: "New",
+              open: "Open",
+              "in progress": "In Progress",
+              blocked: "Blocked",
+              closed: "Closed"
+            };
 
-          const statusLabels = {
-            new: "Open",
-            pending: "Open",
-            open: "Open",
-            "in progress": "In Progress",
-            completed: "Completed"
-          };
+            const hasStatus = Object.prototype.hasOwnProperty.call(
+              statusClasses,
+              statusKey
+            );
 
-          const hasStatus = Object.prototype.hasOwnProperty.call(
-            statusClasses,
-            statusKey
-          );
+            const statusClass = hasStatus
+              ? statusClasses[statusKey]
+              : "unset";
 
-          const statusClass = hasStatus
-            ? statusClasses[statusKey]
-            : "unset";
+            const statusLabel = hasStatus
+              ? statusLabels[statusKey]
+              : (task.status || "Not set");
+          %>
+      <article class="task-card">
+        <h3><%= task.title %></h3>
 
-          const statusLabel = hasStatus
-            ? statusLabels[statusKey]
-            : (task.status || "Not set");
-        %>
-          <article class="task-card">
-            <h3><%= task.title %></h3>
+        <span class="badge priority-<%= priorityClass %>">
+          Priority: <%= priorityLabel %>
+        </span>
 
-            <span class="badge priority-<%= priorityClass %>">
-              Priority: <%= priorityLabel %>
-            </span>
+        <p class="task-body"><%= task.body || "No description provided." %></p>
 
-            <p class="task-body"><%= task.body || "No description provided." %></p>
+        <dl class="task-details">
+          <div>
+            <dt>Due date</dt>
+            <dd><%= task.due_date || "No due date" %></dd>
+          </div>
 
-            <dl class="task-details">
-              <div>
-                <dt>Due date</dt>
-                <dd><%= task.due_date || "No due date" %></dd>
-              </div>
+          <div>
+            <dt>Assigned to</dt>
+            <dd><%= task.assignee_email || "Unassigned" %></dd>
+          </div>
+        </dl>
 
-              <div>
-                <dt>Assigned to</dt>
-                <dd><%= task.assignee_email || "Unassigned" %></dd>
-              </div>
-            </dl>
-
-            <span class="badge status-<%= statusClass %>">
-              Status: <%= statusLabel %>
-            </span>
-          </article>
-        <% }); %>
-      </section>
+        <span class="badge status-<%= statusClass %>">
+          Status: <%= statusLabel %>
+        </span>
+      </article>
+      <% }); %>
+    </section>
     <% } %>
   </main>
 
