@@ -165,6 +165,27 @@ export function create(
     }
 }
 
-export function updateStatus(req: Request, res: Response) { }
+export function updateStatus(
+    req: Request<{ id: string }, unknown, { status?: unknown }>,
+    res: Response,
+    next: NextFunction,
+): void {
+    const { status } = req.body ?? {};
+    if (!isTaskStatus(status)) {
+        res.status(400).send('A valid status is required.');
+        return;
+    }
+
+    try {
+        if (!Tasks.updateStatus(req.params.id, status)) {
+            res.status(404).send('Task not found.');
+            return;
+        }
+        // Tell htmx to reload the page, keeping the current filter and sort.
+        res.set('HX-Refresh', 'true').status(200).end();
+    } catch (error) {
+        next(error);
+    }
+}
 
 export function remove(req: Request, res: Response) { }

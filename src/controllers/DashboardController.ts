@@ -23,7 +23,7 @@ export function show(req: Request, res: Response, next: NextFunction): void {
     const tasks = Tasks.findAll();
 
     const completedTasks = tasks.filter(
-      (task) => normalizeStatus(task.status) === "completed",
+      (task) => normalizeStatus(task.status) === "closed",
     );
 
     const inProgressTasks = tasks.filter(
@@ -43,7 +43,7 @@ export function show(req: Request, res: Response, next: NextFunction): void {
     const lastDayKey = dateKey(lastDay);
 
     const unfinishedTasks = tasks.filter(
-      (task) => normalizeStatus(task.status) !== "completed",
+      (task) => normalizeStatus(task.status) !== "closed",
     );
 
     const overdueCount = unfinishedTasks.filter(
