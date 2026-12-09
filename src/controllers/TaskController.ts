@@ -188,4 +188,16 @@ export function updateStatus(
     }
 }
 
-export function remove(req: Request, res: Response) { }
+export function remove(
+    req: Request<{ id: string }, unknown>,
+    res: Response,
+    next: NextFunction,
+): void {
+    // todo: check if task is the signed in user or part of the team
+    try {
+        Tasks.deleteTask(req.params.id);
+    }
+    catch (error) {
+        next(error);
+    }
+}

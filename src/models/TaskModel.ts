@@ -143,3 +143,11 @@ export function updateStatus(id: string, status: TaskStatus): boolean {
     ).run(status, id);
     return result.changes > 0;
 }
+
+// Returns false if no task has the given id.
+export function deleteTask(id: string): boolean {
+    const result = db.prepare<[string]>(
+        "DELETE FROM tasks WHERE id = ?"
+    ).run(id);
+    return result.changes > 0;
+}

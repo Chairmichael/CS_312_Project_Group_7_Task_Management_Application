@@ -6,6 +6,7 @@ import * as Users from "./models/UserModel.js";
 import taskRoutes from "./routes/TaskRoutes.js";
 import userRoutes from "./routes/UserRoutes.js";
 import dashboardRoutes from "./routes/DashboardRoutes.js";
+import teamRoutes from "./routes/TeamRoutes.js";
 const app = express();
 
 app.set("view engine", "ejs");
@@ -28,6 +29,7 @@ app.use((req, res, next) => {
 });
 
 app.use("/tasks", taskRoutes);
+app.use("/teams", teamRoutes);
 app.use("/dashboard", dashboardRoutes);
 app.use("/", userRoutes);
 

@@ -61,6 +61,11 @@ export interface AuthRequestBody {
     name?: unknown;
 }
 
+export interface Team {
+    team_id: string;
+    name: string;
+}
+
 export interface User {
     email: string;
     name: string;
