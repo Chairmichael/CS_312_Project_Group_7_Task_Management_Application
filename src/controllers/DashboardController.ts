@@ -66,6 +66,7 @@ export function show(req: Request, res: Response, next: NextFunction): void {
         ? 0
         : Math.round((completedTasks.length / tasks.length) * 100);
 
+    res.header("Refresh", "5");
     res.render("dashboard", {
       totalCount: tasks.length,
       openCount: openTasks.length,
