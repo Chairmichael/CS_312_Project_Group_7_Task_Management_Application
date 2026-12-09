@@ -1,0 +1,115 @@
+<div
+	hx-get="/tasks"
+	hx-trigger="every 5s"
+	hx-include="#filter-select, #sort-select"
+	hx-vals='{"partial":"true"}'
+>
+
+	<% if (tasks.length === 0) { %>
+		<section class="empty-state">
+		<h3>No tasks found</h3>
+		<p>Tasks will appear here after they are created.</p>
+		</section>
+	<% } else { %>
+		<section class="task-grid" aria-label="Task list">
+			<% tasks.forEach((task) => {
+				const priority = String(task.priority || "")
+					.trim()
+					.toLowerCase();
+
+				const priorityLabels = {
+					high: "High",
+					medium: "Medium",
+					low: "Low"
+				};
+
+				const hasPriority = Object.prototype.hasOwnProperty.call(
+					priorityLabels,
+					priority
+				);
+
+				const priorityClass = hasPriority ? priority : "unset";
+				const priorityLabel = hasPriority
+					? priorityLabels[priority]
+					: "Not set";
+
+				const statusKey = String(task.status || "")
+					.trim()
+					.toLowerCase()
+					.replace(/[_-]+/g, " ")
+					.replace(/\s+/g, " ");
+
+				// Keys match STATUS_VALUES in src/types.ts ("-" normalized to " ").
+				const statusClasses = {
+					new: "new",
+					open: "open",
+					"in progress": "in-progress",
+					blocked: "blocked",
+					closed: "closed"
+				};
+
+				const statusLabels = {
+					new: "New",
+					open: "Open",
+					"in progress": "In Progress",
+					blocked: "Blocked",
+					closed: "Closed"
+				};
+
+				const hasStatus = Object.prototype.hasOwnProperty.call(
+					statusClasses,
+					statusKey
+				);
+
+				const statusClass = hasStatus
+					? statusClasses[statusKey]
+					: "unset";
+
+				const statusLabel = hasStatus
+					? statusLabels[statusKey]
+					: (task.status || "Not set");
+				%>
+			<article class="task-card">
+			<h3><%= task.title %></h3>
+
+			<span class="badge priority-<%= priorityClass %>">
+				Priority: <%= priorityLabel %>
+			</span>
+
+			<p class="task-body"><%= task.body || "No description provided." %></p>
+
+			<dl class="task-details">
+				<div>
+				<dt>Due date</dt>
+				<dd><%= task.due_date || "No due date" %></dd>
+				</div>
+
+				<div>
+				<dt>Assigned to</dt>
+				<dd><%= task.assignee_email || "Unassigned" %></dd>
+				</div>
+			</dl>
+
+			<div class="status-row">
+				<span class="badge status-<%= statusClass %>">
+				Status: <%= statusLabel %>
+				</span>
+
+				<% if (!isPreview) { %>
+				<details class="status-menu" name="status-menu">
+				<summary aria-label="Change status" title="Change status">...</summary>
+				<div class="status-options">
+					<% Object.keys(statusLabels).forEach((key) => { %>
+					<button type="button" name="status" value="<%= statusClasses[key] %>"
+					hx-patch="/tasks/<%= task.id %>/status" hx-swap="none"
+					<%= key === statusKey ? "disabled" : "" %>><%= statusLabels[key] %></button>
+					<% }); %>
+				</div>
+				</details>
+				<% } %>
+			</div>
+			</article>
+			<% }); %>
+		</section>
+	<% } %>
+</div>
