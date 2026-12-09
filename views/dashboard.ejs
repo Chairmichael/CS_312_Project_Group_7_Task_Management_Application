@@ -19,6 +19,7 @@
     }
 
     .container {
+      width: 100%;
       max-width: 1100px;
       margin: 0 auto;
       padding: 24px;
@@ -31,6 +32,13 @@
 
     h1 {
       margin: 0;
+    }
+
+    h1,
+    h2,
+    p,
+    td {
+      overflow-wrap: anywhere;
     }
 
     nav {
@@ -53,19 +61,22 @@
       color: #23344d;
     }
 
-    a:focus-visible {
+    a:focus-visible,
+    button:focus-visible,
+    select:focus-visible {
       outline: 3px solid #e5ab24;
       outline-offset: 3px;
     }
 
     .summary {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
       gap: 16px;
     }
 
     .card,
     .panel {
+      min-width: 0;
       padding: 22px;
       border: 1px solid #dce2e8;
       border-radius: 8px;
@@ -117,15 +128,98 @@
     td {
       padding: 12px;
       border-bottom: 1px solid #dce2e8;
-      overflow-wrap: anywhere;
     }
 
     th {
       background: #edf1f6;
     }
 
-    .empty {
+    .empty,
+    .note {
       color: #526071;
+    }
+
+    .report-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: end;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .report-field {
+      flex: 1 1 220px;
+      min-width: 0;
+    }
+
+    .report-field label {
+      display: block;
+      margin-bottom: 6px;
+      font-weight: bold;
+    }
+
+    select,
+    button,
+    .download {
+      min-height: 44px;
+      padding: 10px 14px;
+      border: 1px solid #bac5d3;
+      border-radius: 6px;
+      font: inherit;
+    }
+
+    select {
+      width: 100%;
+      background: white;
+      color: #243042;
+    }
+
+    button {
+      background: #23344d;
+      color: white;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #344b6b;
+    }
+
+    .download {
+      display: inline-block;
+      background: #e2f3e7;
+      color: #216338;
+      text-decoration: none;
+      text-align: center;
+    }
+
+    .download:hover {
+      background: #cde8d5;
+    }
+
+    @media (max-width: 600px) {
+      .container {
+        padding: 16px;
+      }
+
+      h1 {
+        font-size: 1.6rem;
+      }
+
+      .card,
+      .panel {
+        padding: 16px;
+      }
+
+      .report-field,
+      .report-controls button,
+      .download {
+        width: 100%;
+        flex-basis: 100%;
+      }
+
+      table {
+        min-width: 480px;
+      }
     }
   </style>
 </head>
@@ -139,13 +233,14 @@
       <nav aria-label="Main navigation">
         <a href="/tasks">Tasks</a>
         <a href="/dashboard" aria-current="page">Dashboard</a>
+        <a href="#reports">Reports</a>
       </nav>
     </div>
   </header>
 
   <main class="container">
     <h2>Team Dashboard</h2>
-    <p>An overview of saved tasks, progress, and upcoming work</p>
+    <p>An overview of all saved tasks, progress, and upcoming work</p>
 
     <section class="summary" aria-label="Task counts">
       <div class="card">
@@ -164,6 +259,11 @@
       </div>
 
       <div class="card">
+        <h3>Blocked</h3>
+        <p class="number"><%= blockedCount %></p>
+      </div>
+
+      <div class="card">
         <h3>Completed</h3>
         <p class="number"><%= completedCount %></p>
       </div>
@@ -171,6 +271,11 @@
       <div class="card">
         <h3>Overdue</h3>
         <p class="number"><%= overdueCount %></p>
+      </div>
+
+      <div class="card">
+        <h3>Upcoming</h3>
+        <p class="number"><%= upcomingCount %></p>
       </div>
     </section>
 
@@ -189,9 +294,7 @@
         <%= completionPercent %>%
       </progress>
 
-      <p>
-        <%= completedCount %> of <%= totalCount %> tasks completed
-      </p>
+      <p><%= completedCount %> of <%= totalCount %> tasks completed</p>
     </section>
 
     <section class="panel" aria-labelledby="upcoming-heading">
@@ -218,35 +321,84 @@
             </thead>
 
             <tbody>
-              <% upcomingTasks.forEach((task) => {
-                const statusKey = String(task.status || "")
-                  .trim()
-                  .toLowerCase()
-                  .replace(/[_-]+/g, " ")
-                  .replace(/\s+/g, " ");
-
-                const statusLabels = {
-                  new: "Open",
-                  pending: "Open",
-                  open: "Open",
-                  "in progress": "In Progress",
-                  completed: "Completed"
-                };
-
-                const hasStatus = Object.prototype.hasOwnProperty.call(
-                  statusLabels,
-                  statusKey
-                );
-
-                const statusLabel = hasStatus
-                  ? statusLabels[statusKey]
-                  : (task.status || "Not set");
-              %>
+              <% upcomingTasks.forEach((task) => { %>
                 <tr>
                   <td><%= task.title %></td>
                   <td><%= task.due_date %></td>
-                  <td><%= task.assignee_email || "Unassigned" %></td>
-                  <td><%= statusLabel %></td>
+                  <td><%= task.assigneeName %></td>
+                  <td><%= task.statusLabel %></td>
+                </tr>
+              <% }); %>
+            </tbody>
+          </table>
+        </div>
+      <% } %>
+    </section>
+
+    <section class="panel" id="reports" aria-labelledby="report-heading">
+      <h2 id="report-heading">Member task report</h2>
+
+      <form action="/dashboard#reports" method="get" class="report-controls">
+        <div class="report-field">
+          <label for="member">Choose a member</label>
+
+          <select id="member" name="member">
+            <option value="" <%= selectedMember === "" ? "selected" : "" %>>
+              All members
+            </option>
+
+            <% reportMembers.forEach((member) => { %>
+              <option
+                value="<%= member.value %>"
+                <%= selectedMember === member.value ? "selected" : "" %>
+              >
+                <%= member.name %><%= member.value.includes("@") ? " (" + member.value + ")" : "" %>
+              </option>
+            <% }); %>
+          </select>
+        </div>
+
+        <button type="submit">Generate Report</button>
+
+        <a
+          class="download"
+          href="/dashboard/report.csv?member=<%= encodeURIComponent(selectedMember) %>"
+        >
+          Download CSV
+        </a>
+      </form>
+
+      <p class="note">
+        The member choice changes the report below, while the dashboard
+        counts above show all saved tasks
+      </p>
+
+      <% if (reportTaskCount === 0) { %>
+        <p class="empty">No tasks to report</p>
+      <% } else { %>
+        <div class="table-scroll">
+          <table>
+            <caption>
+              Assigned totals include completed tasks, overdue tasks
+              are unfinished tasks with a due date before today
+            </caption>
+
+            <thead>
+              <tr>
+                <th scope="col">Member</th>
+                <th scope="col">Assigned</th>
+                <th scope="col">Completed</th>
+                <th scope="col">Overdue</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              <% reportRows.forEach((row) => { %>
+                <tr>
+                  <td><%= row.name %></td>
+                  <td><%= row.assigned %></td>
+                  <td><%= row.completed %></td>
+                  <td><%= row.overdue %></td>
                 </tr>
               <% }); %>
             </tbody>

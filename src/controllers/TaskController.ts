@@ -93,15 +93,16 @@ export function list(
 ): void {
     try {
         const isPreview = req.query.preview === "1";
+        const view = req.query.partial ? "partials/tasklist" : "tasks";
         if (isPreview) {
-            res.render("tasks", {
+            res.render(view, {
                 tasks: sampleTasks, isPreview,
             });
             return;
         }
         else {
             const parsedQuery = parseTasksQuery(req.query);
-            res.render("tasks", {
+            res.render(view, {
                 tasks: Tasks.findFromQuery(parsedQuery),
                 isPreview,
                 ...parsedQuery,
