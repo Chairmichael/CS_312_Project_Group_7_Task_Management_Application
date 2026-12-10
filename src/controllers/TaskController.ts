@@ -1,5 +1,6 @@
 import type { NextFunction, Request, Response } from "express";
 import * as Tasks from "../models/TaskModel.js";
+import * as Users from "../models/UserModel.js";
 import {
     FILTERABLE_FIELDS,
     PRIORITY_VALUES,
@@ -94,9 +95,11 @@ export function list(
     try {
         const isPreview = req.query.preview === "1";
         const view = req.query.partial ? "partials/tasklist" : "tasks";
+        // Lets the task cards show names instead of emails, e.g. { "a@x.com": "Ann" }.
+        const userNames = Object.fromEntries(Users.findAll().map((u) => [u.email, u.name]));
         if (isPreview) {
             res.render(view, {
-                tasks: sampleTasks, isPreview,
+                tasks: sampleTasks, isPreview, userNames,
             });
             return;
         }
@@ -105,6 +108,7 @@ export function list(
             res.render(view, {
                 tasks: Tasks.findFromQuery(parsedQuery),
                 isPreview,
+                userNames,
                 ...parsedQuery,
             });
         }

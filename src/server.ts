@@ -8,6 +8,17 @@ import taskRoutes from "./routes/TaskRoutes.js";
 import userRoutes from "./routes/UserRoutes.js";
 import dashboardRoutes from "./routes/DashboardRoutes.js";
 import teamRoutes from "./routes/TeamRoutes.js";
+import { emptyDb } from "./db/EmptyDb.js";
+import { insertMockData } from "./db/MockData.js";
+
+// Optional flags for testing, e.g. npm start -- --empty-db --mock-data
+if (process.argv.includes("--empty-db")) {
+  emptyDb();
+}
+if (process.argv.includes("--mock-data")) {
+  await insertMockData();
+}
+
 const app = express();
 
 app.set("view engine", "ejs");

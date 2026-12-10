@@ -74,7 +74,8 @@
 				const team = allTeams.find((t) => t.team_id === task.team_id);
 				const assignOptions = task.team_id ? (teamMembers[task.team_id] ?? []) : [user.email];
 				const assigneeLabel = task.assignee_email
-					|| (team ? `Unassigned (${team.name})` : "Unassigned");
+					? (userNames[task.assignee_email] ?? task.assignee_email)
+					: (team ? `Unassigned (${team.name})` : "Unassigned");
 				%>
 			<article class="task-card">
 			<h3><%= task.title %></h3>
@@ -106,7 +107,7 @@
 						<% assignOptions.forEach((email) => { %>
 						<button type="button" name="assignee" value="<%= email %>"
 						hx-patch="/tasks/<%= task.id %>/assignee" hx-swap="none"
-						<%= email === task.assignee_email ? "disabled" : "" %>><%= email %></button>
+						<%= email === task.assignee_email ? "disabled" : "" %>><%= userNames[email] ?? email %></button>
 						<% }); %>
 					</div>
 					</details>
