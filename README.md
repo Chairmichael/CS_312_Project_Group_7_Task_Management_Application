@@ -1,20 +1,26 @@
-# Taskapp
+# Task Management Application
 
-Project for cs312
+Project for CS312 - Group 7.
 
-# Components and Requirements
+## Usage
 
-**Title:** Task Management Application
+Development enviroment: `npm run dev`.\
+Build and run: `npm run build` and `npm run start`.\
+The following arguments can be used by running `npm run start -- --argument1 --argument2`:
+- `--empty-db`: Deletes all the tables in the database.
+- `--mock-data`: Inserts mockdata into the database. This consists of 5 teams, 20 users and 50 tasks. This also does a quick check to avoid inserting mockdata if its already present.
 
-## Problem Statement
+## Components and Requirements
+
+### Problem Statement
 
 Many individuals and teams face challenges in efficiently managing tasks and projects, resulting in missed deadlines and decreased productivity. There is a clear need for a robust task management solution to enhance organization and streamline workflow processes.
 
-## Project Idea
+### Project Idea
 
 Develop a task management application using the ~~PERN stack (PostgreSQL, Express.js, React, Node.js)~~ SEEN (SQlite, Express.js, ejs, Node.js). The application will empower users to create, organize, prioritize, and track tasks seamlessly within a collaborative environment.
 
-## Project Components
+### Project Components
 
 - **Create, Read, Update, Delete (CRUD) Operations**
   - Enable users to create new tasks with details such as title, description, due date, priority, and assigned user.
