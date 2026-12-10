@@ -14,7 +14,7 @@ const router = Router();
 
 router.use(requireLogin);
 router.post('/', teams.create);
-router.post('/:id/members', teams.addMember);
-router.delete('/:id/members/:email', teams.removeMember);
+router.post('/join', teams.join);
+router.post('/leave', teams.leave);
 
 export default router;

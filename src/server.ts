@@ -3,6 +3,7 @@ import session from "express-session";
 import "./db/Schema.js";
 import * as Tasks from "./models/TaskModel.js";
 import * as Users from "./models/UserModel.js";
+import * as Teams from "./models/TeamModel.js";
 import taskRoutes from "./routes/TaskRoutes.js";
 import userRoutes from "./routes/UserRoutes.js";
 import dashboardRoutes from "./routes/DashboardRoutes.js";
@@ -20,11 +21,13 @@ app.use(
   }),
 );
 
-// make the logged-in user available in every EJS view
+// make the logged-in user and the team lists available in every EJS view
 app.use((req, res, next) => {
-  res.locals.user = req.session.userId
-    ? (Users.findByEmail(req.session.userId) ?? null)
-    : null;
+  const email = req.session.userId;
+  res.locals.user = email ? (Users.findByEmail(email) ?? null) : null;
+  res.locals.myTeams = email ? Teams.getForUser(email) : [];
+  res.locals.allTeams = email ? Teams.getAll() : [];
+  res.locals.teamMembers = email ? Teams.getMembersByTeam() : {};
   next();
 });
 

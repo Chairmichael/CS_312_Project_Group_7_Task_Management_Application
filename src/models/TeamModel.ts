@@ -26,12 +26,6 @@ export function getAll(): Team[] {
   `).all();
 }
 
-export function isMember(teamId: string, userEmail: string): boolean {
-    return db.prepare<[string, string], { found: 1 }>(
-        "SELECT 1 AS found FROM team_members WHERE team_id = ? AND user_email = ?"
-    ).get(teamId, userEmail) !== undefined;
-}
-
 // Returns false if the user was already a member of the team.
 // Throws if the team or user does not exist (foreign keys are enforced).
 export function addUser(teamId: string, userEmail: string): boolean {
@@ -47,4 +41,28 @@ export function removeUser(teamId: string, userEmail: string): boolean {
         "DELETE FROM team_members WHERE team_id = ? AND user_email = ?"
     ).run(teamId, userEmail);
     return result.changes > 0;
+}
+
+// Loads the teams a user belongs to, sorted by name.
+export function getForUser(userEmail: string): Team[] {
+    return db.prepare<[string], Team>(`
+    SELECT teams.team_id, teams.name
+    FROM teams
+    JOIN team_members ON team_members.team_id = teams.team_id
+    WHERE team_members.user_email = ?
+    ORDER BY teams.name COLLATE NOCASE
+  `).all(userEmail);
+}
+
+// Loads every team's member emails, e.g. { "team-id": ["a@x.com", "b@x.com"] }.
+export function getMembersByTeam(): Record<string, string[]> {
+    const rows = db.prepare<[], { team_id: string; user_email: string }>(
+        "SELECT team_id, user_email FROM team_members ORDER BY user_email"
+    ).all();
+
+    const members: Record<string, string[]> = {};
+    for (const row of rows) {
+        (members[row.team_id] ??= []).push(row.user_email);
+    }
+    return members;
 }

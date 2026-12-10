@@ -6,6 +6,7 @@ import type {
     SortField,
     SortOrder,
     Task,
+    TaskFormFields,
     TaskPriority,
     TaskStatus,
 } from "../types.js";
@@ -149,5 +150,22 @@ export function deleteTask(id: string): boolean {
     const result = db.prepare<[string]>(
         "DELETE FROM tasks WHERE id = ?"
     ).run(id);
+    return result.changes > 0;
+}
+// Pass null to unassign. Returns false if no task has the given id.
+export function updateAssignee(id: string, assigneeEmail: string | null): boolean {
+    const result = db.prepare<[string | null, string]>(
+        "UPDATE tasks SET assignee_email = ? WHERE id = ?"
+    ).run(assigneeEmail, id);
+    return result.changes > 0;
+}
+
+// Returns false if no task has the given id.
+export function updateTask(id: string, task: TaskFormFields): boolean {
+    const result = db.prepare<[string, string | null, TaskPriority, string, string | null, string]>(`
+    UPDATE tasks
+    SET title = ?, due_date = ?, priority = ?, body = ?, team_id = ?
+    WHERE id = ?
+  `).run(task.title, task.due_date, task.priority, task.body, task.team_id, id);
     return result.changes > 0;
 }

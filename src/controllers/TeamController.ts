@@ -1,8 +1,10 @@
 import type { NextFunction, Request, Response } from "express";
 import * as Teams from "../models/TeamModel.js";
-import * as Users from "../models/UserModel.js";
 
-type TeamParams = { id: string };
+// Team forms live in a modal on several pages, so send the user back where they came from.
+function back(req: Request): string {
+    return req.get("Referer") ?? "/tasks";
+}
 
 // Creates a team from a form post. The signed-in user becomes its first member.
 export function create(
@@ -25,15 +27,15 @@ export function create(
 
     try {
         Teams.create(name, userEmail);
-        res.redirect(303, "/tasks");
+        res.redirect(303, back(req));
     } catch (error) {
         next(error);
     }
 }
 
-// Adds a user to a team from a form post. Only members of the team can add people.
-export function addMember(
-    req: Request<TeamParams, unknown, { email?: unknown }>,
+// Adds the signed-in user to the team picked in the join form. Anyone can join any team.
+export function join(
+    req: Request<Record<string, string>, unknown, { team_id?: unknown }>,
     res: Response,
     next: NextFunction,
 ): void {
@@ -43,35 +45,23 @@ export function addMember(
         return;
     }
 
-    const { email: rawEmail } = req.body ?? {};
-    const email = typeof rawEmail === "string" ? rawEmail.trim() : "";
-    if (!email) {
-        res.status(400).send("An email address is required.");
+    const { team_id: teamId } = req.body ?? {};
+    if (typeof teamId !== "string" || !teamId) {
+        res.status(400).send("Pick a team to join.");
         return;
     }
 
     try {
-        if (!Teams.isMember(req.params.id, userEmail)) {
-            res.status(403).send("You are not a member of this team.");
-            return;
-        }
-        if (!Users.findByEmail(email)) {
-            res.status(404).send("No user has that email address.");
-            return;
-        }
-
-        // Adding someone who is already a member is not an error.
-        Teams.addUser(req.params.id, email);
-        res.redirect(303, "/tasks");
+        Teams.addUser(teamId, userEmail);
+        res.redirect(303, back(req));
     } catch (error) {
         next(error);
     }
 }
 
-// Removes a user from a team (sent by htmx as DELETE). Members can remove
-// anyone on the team, including themselves to leave it.
-export function removeMember(
-    req: Request<TeamParams & { email: string }>,
+// Removes the signed-in user from the team picked in the leave form.
+export function leave(
+    req: Request<Record<string, string>, unknown, { team_id?: unknown }>,
     res: Response,
     next: NextFunction,
 ): void {
@@ -81,17 +71,15 @@ export function removeMember(
         return;
     }
 
+    const { team_id: teamId } = req.body ?? {};
+    if (typeof teamId !== "string" || !teamId) {
+        res.status(400).send("Pick a team to leave.");
+        return;
+    }
+
     try {
-        if (!Teams.isMember(req.params.id, userEmail)) {
-            res.status(403).send("You are not a member of this team.");
-            return;
-        }
-        if (!Teams.removeUser(req.params.id, req.params.email)) {
-            res.status(404).send("That user is not a member of this team.");
-            return;
-        }
-        // Tell htmx to reload the page.
-        res.set("HX-Refresh", "true").status(200).end();
+        Teams.removeUser(teamId, userEmail);
+        res.redirect(303, back(req));
     } catch (error) {
         next(error);
     }

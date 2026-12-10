@@ -8,10 +8,10 @@ import {
 } from "../types.js";
 import type {
     CreateTaskRequestBody,
-    NewTask,
     ParsedTasksQuery,
     SortOrder,
     TaskFilters,
+    TaskFormFields,
     TaskPreview,
     TaskPriority,
     TaskStatus,
@@ -122,44 +122,62 @@ function isTaskStatus(value: unknown): value is TaskStatus {
     return (STATUS_VALUES as readonly unknown[]).includes(value);
 }
 
+// Reads the new/edit task form. Returns null if a required field is missing.
+function parseTaskForm(form: CreateTaskRequestBody): TaskFormFields | null {
+    const { title: rawTitle, due_date: rawDueDate, priority, body: rawBody, team_id: rawTeamId } = form ?? {};
+    const title = typeof rawTitle === 'string' ? rawTitle.trim() : '';
+    const body = typeof rawBody === 'string' ? rawBody.trim() : '';
+    if (!title || !body || !isTaskPriority(priority)) {
+        return null;
+    }
+
+    const dueDate = typeof rawDueDate === 'string' && rawDueDate.trim() ? rawDueDate.trim() : null;
+    const teamId = typeof rawTeamId === 'string' && rawTeamId.trim() ? rawTeamId.trim() : null;
+    return { title, due_date: dueDate, priority, body, team_id: teamId };
+}
+
 export function create(
     req: Request<Record<string, string>, unknown, CreateTaskRequestBody>,
     res: Response,
     next: NextFunction,
 ): void {
     const creatorEmail = req.session.userId;
-    console.log('New task from: ', creatorEmail);
     if (!creatorEmail) {
         res.redirect('/login');
         return;
     }
 
-    const { title: rawTitle, due_date: rawDueDate, priority, body: rawBody, team_id: rawTeamId } = req.body ?? {};
-    const title = typeof rawTitle === 'string' ? rawTitle.trim() : '';
-    const body = typeof rawBody === 'string' ? rawBody.trim() : '';
-
-    if (!title || !body || !isTaskPriority(priority)) {
+    const fields = parseTaskForm(req.body);
+    if (!fields) {
         res.status(400).send('Title, description, and a valid priority are required.');
         return;
     }
 
-    const dueDate = typeof rawDueDate === 'string' && rawDueDate.trim()
-        ? rawDueDate.trim()
-        : null;
-    const teamId = typeof rawTeamId === 'string' && rawTeamId.trim()
-        ? rawTeamId.trim()
-        : null;
-    const task: NewTask = {
-        title,
-        due_date: dueDate,
-        priority,
-        body,
-        creator_email: creatorEmail,
-        team_id: teamId,
-    };
+    try {
+        Tasks.insertTask({ ...fields, creator_email: creatorEmail });
+        res.redirect(303, '/tasks');
+    } catch (error) {
+        next(error);
+    }
+}
+
+// Saves the edit task form (the same modal as the new task form).
+export function update(
+    req: Request<{ id: string }, unknown, CreateTaskRequestBody>,
+    res: Response,
+    next: NextFunction,
+): void {
+    const fields = parseTaskForm(req.body);
+    if (!fields) {
+        res.status(400).send('Title, description, and a valid priority are required.');
+        return;
+    }
 
     try {
-        Tasks.insertTask(task);
+        if (!Tasks.updateTask(req.params.id, fields)) {
+            res.status(404).send('Task not found.');
+            return;
+        }
         res.redirect(303, '/tasks');
     } catch (error) {
         next(error);
@@ -189,16 +207,23 @@ export function updateStatus(
     }
 }
 
-export function remove(
-    req: Request<{ id: string }, unknown>,
+// Reassigns a task (sent by htmx as PATCH). An empty assignee unassigns it.
+export function updateAssignee(
+    req: Request<{ id: string }, unknown, { assignee?: unknown }>,
     res: Response,
     next: NextFunction,
 ): void {
-    // todo: check if task is the signed in user or part of the team
+    const { assignee } = req.body ?? {};
+    const assigneeEmail = typeof assignee === 'string' && assignee ? assignee : null;
+
     try {
-        Tasks.deleteTask(req.params.id);
-    }
-    catch (error) {
+        if (!Tasks.updateAssignee(req.params.id, assigneeEmail)) {
+            res.status(404).send('Task not found.');
+            return;
+        }
+        // Tell htmx to reload the page, keeping the current filter and sort.
+        res.set('HX-Refresh', 'true').status(200).end();
+    } catch (error) {
         next(error);
     }
 }
