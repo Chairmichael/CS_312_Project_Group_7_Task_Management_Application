@@ -48,12 +48,16 @@
       margin-top: 20px;
     }
 
-    nav a {
+    nav a,
+    nav button {
       padding: 10px 18px;
       border: 1px solid #d6deea;
       border-radius: 6px;
+      background: none;
       color: white;
+      font: inherit;
       text-decoration: none;
+      cursor: pointer;
     }
 
     nav a[aria-current="page"] {
@@ -234,13 +238,29 @@
         <a href="/tasks">Tasks</a>
         <a href="/dashboard" aria-current="page">Dashboard</a>
         <a href="#reports">Reports</a>
+        <%- include('partials/teams') %>
       </nav>
     </div>
   </header>
 
   <main class="container">
     <h2>Team Dashboard</h2>
-    <p>An overview of all saved tasks, progress, and upcoming work</p>
+    <p>An overview of your team's tasks, progress, and upcoming work</p>
+
+    <% if (!selectedTeam) { %>
+      <p class="empty">You are not on a team yet. Use the Teams button to create or join one.</p>
+    <% } else { %>
+      <form action="/dashboard" method="get" class="report-controls">
+        <div class="report-field">
+          <label for="team">Team</label>
+          <select id="team" name="team" onchange="this.form.requestSubmit()">
+            <% myTeams.forEach((team) => { %>
+              <option value="<%= team.team_id %>" <%= team.team_id === selectedTeam.team_id ? "selected" : "" %>><%= team.name %></option>
+            <% }); %>
+          </select>
+        </div>
+      </form>
+    <% } %>
 
     <section class="summary" aria-label="Task counts">
       <div class="card">
@@ -339,6 +359,7 @@
       <h2 id="report-heading">Member task report</h2>
 
       <form action="/dashboard#reports" method="get" class="report-controls">
+        <input type="hidden" name="team" value="<%= selectedTeam?.team_id ?? "" %>">
         <div class="report-field">
           <label for="member">Choose a member</label>
 
@@ -362,7 +383,7 @@
 
         <a
           class="download"
-          href="/dashboard/report.csv?member=<%= encodeURIComponent(selectedMember) %>"
+          href="/dashboard/report.csv?team=<%= encodeURIComponent(selectedTeam?.team_id ?? "") %>&member=<%= encodeURIComponent(selectedMember) %>"
         >
           Download CSV
         </a>
@@ -370,7 +391,7 @@
 
       <p class="note">
         The member choice changes the report below, while the dashboard
-        counts above show all saved tasks
+        counts above show all of the team's tasks
       </p>
 
       <% if (reportTaskCount === 0) { %>

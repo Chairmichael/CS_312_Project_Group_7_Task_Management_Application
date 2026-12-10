@@ -1,6 +1,7 @@
 import type { NextFunction, Request, Response } from "express";
 import * as Tasks from "../models/TaskModel.js";
 import * as Users from "../models/UserModel.js";
+import * as Teams from "../models/TeamModel.js";
 
 function dateKey(date: Date): string {
   const year = date.getFullYear();
@@ -34,9 +35,16 @@ function statusLabel(status: string): string {
   return status || "Not set";
 }
 
-function buildDashboard(member: unknown) {
-  const tasks = Tasks.findAll();
-  const users = Users.findAll();
+// Builds the dashboard for one of the user's teams: the one picked, or else their first team.
+// Users on no team get an empty dashboard.
+function buildDashboard(userEmail: string, team: unknown, member: unknown) {
+  const myTeams = Teams.getForUser(userEmail);
+  const selectedTeam = myTeams.find((item) => item.team_id === team) ?? myTeams[0];
+  const teamId = selectedTeam?.team_id;
+  const memberEmails = teamId ? (Teams.getMembersByTeam()[teamId] ?? []) : [];
+
+  const tasks = Tasks.findAll().filter((task) => teamId && task.team_id === teamId);
+  const users = Users.findAll().filter((user) => memberEmails.includes(user.email));
   const names = new Map(users.map((user) => [user.email, user.name]));
 
   const today = new Date();
@@ -164,6 +172,7 @@ function buildDashboard(member: unknown) {
   }
 
   return {
+    selectedTeam,
     totalCount: tasks.length,
     openCount,
     inProgressCount,
@@ -192,7 +201,7 @@ export function show(req: Request, res: Response, next: NextFunction): void {
   }
 
   try {
-    res.render("dashboard", buildDashboard(req.query.member));
+    res.render("dashboard", buildDashboard(req.session.userId, req.query.team, req.query.member));
   } catch (error) {
     next(error);
   }
@@ -220,7 +229,7 @@ export function downloadCsv(
   }
 
   try {
-    const data = buildDashboard(req.query.member);
+    const data = buildDashboard(req.session.userId, req.query.team, req.query.member);
 
     const records: (string | number)[][] = [
       ["Member", "Email", "Assigned", "Completed", "Overdue"],

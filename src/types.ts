@@ -29,6 +29,9 @@ export type NewTask = Pick<
     "title" | "due_date" | "priority" | "body" | "creator_email" | "team_id"
 >;
 
+// The fields on the new/edit task form.
+export type TaskFormFields = Omit<NewTask, "creator_email">;
+
 export const FILTERABLE_FIELDS = ["priority", "age", "status", "assignee", "team"] as const;
 export type FilterField = (typeof FILTERABLE_FIELDS)[number];
 export type TaskFilters = Partial<Record<FilterField, string>>;
@@ -59,6 +62,11 @@ export interface AuthRequestBody {
     email?: unknown;
     password?: unknown;
     name?: unknown;
+}
+
+export interface Team {
+    team_id: string;
+    name: string;
 }
 
 export interface User {

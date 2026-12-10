@@ -1,3 +1,6 @@
+<button type="button" class="newtask-button" onclick="openTaskForm()">New Task</button>
+
+<dialog id="newtask-dialog" class="modal">
 <form action="/tasks" method="post" class="newtask-form">
   <fieldset>
     <legend>New task</legend>
@@ -19,15 +22,12 @@
       </select>
 
       <label for="team-field">Team:</label>
-      <% const teamList = typeof teams !== 'undefined' && Array.isArray(teams) ? teams : []; %>
-      <select name="team_id" id="team-field" <%= teamList.length === 0 ? 'disabled' : '' %>>
-        <% if (teamList.length > 0) { %>
-        <% teamList.forEach(team => { %>
-        <option value="<%= team.id %>"><%= team.name %></option>
+      <select name="team_id" id="team-field">
+        <option value="">No team</option>
+        <%# Teams you're not on stay hidden, but an edited task can still show its team. %>
+        <% allTeams.forEach((team) => { %>
+        <option value="<%= team.team_id %>" <%= myTeams.some((mine) => mine.team_id === team.team_id) ? "" : "hidden" %>><%= team.name %></option>
         <% }); %>
-        <% } else { %>
-        <option>No teams available...</option>
-        <% } %>
       </select>
     </div>
 
@@ -35,9 +35,36 @@
     <textarea name="body" id="body-field" rows="10" placeholder="description" required style="width: 100%;"></textarea>
     <br>
     <button type="submit">Submit</button>
+    <button type="submit" formmethod="dialog" formnovalidate>Cancel</button>
   </fieldset>
 </form>
+</dialog>
+
+<script>
+  // Opens the task modal empty for a new task, or filled in from a task card to edit it.
+  function openTaskForm(task) {
+    const form = document.querySelector(".newtask-form");
+    form.reset();
+    form.action = task ? `/tasks/${task.id}` : "/tasks";
+    form.querySelector("legend").textContent = task ? "Edit task" : "New task";
+    if (task) {
+      for (const name of ["title", "due_date", "priority", "body", "team_id"]) {
+        form.elements[name].value = task[name] ?? "";
+      }
+    }
+    document.getElementById("newtask-dialog").showModal();
+  }
+</script>
 <style>
+  .newtask-button {
+    padding: 8px 16px;
+    border: 1px solid #d6deea;
+    border-radius: 6px;
+    background: white;
+    font: inherit;
+    cursor: pointer;
+  }
+
   .title-row {
     display: flex;
     align-items: center;
@@ -80,5 +107,44 @@
     background: white;
     border-color: aliceblue;
     border-radius: 8px;
+  }
+
+  @media (max-width: 600px) {
+    /* Use the full screen width on phones. */
+    #newtask-dialog {
+      width: 100%;
+      max-width: 100%;
+      margin: auto 0;
+      padding: 0.5rem;
+      border-radius: 0;
+    }
+
+    .newtask-form fieldset {
+      padding: 0.75rem;
+    }
+
+    /* Stack each label above its field. */
+    .title-row,
+    .newtask-details {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0.25rem;
+    }
+
+    /* 1rem text keeps phones from zooming in when a field is tapped. */
+    #title-field,
+    .newtask-details input,
+    .newtask-details select,
+    .newtask-form textarea {
+      width: 100%;
+      margin: 0 0 0.5rem;
+      padding: 0.5rem;
+      font-size: 1rem;
+    }
+
+    .newtask-form button {
+      padding: 0.6rem 1.2rem;
+    }
   }
 </style>

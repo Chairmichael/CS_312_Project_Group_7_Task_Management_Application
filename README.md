@@ -12,7 +12,7 @@ Many individuals and teams face challenges in efficiently managing tasks and pro
 
 ## Project Idea
 
-Develop a task management application using the PERN stack (PostgreSQL, Express.js, React, Node.js). The application will empower users to create, organize, prioritize, and track tasks seamlessly within a collaborative environment.
+Develop a task management application using the ~~PERN stack (PostgreSQL, Express.js, React, Node.js)~~ SEEN (SQlite, Express.js, ejs, Node.js). The application will empower users to create, organize, prioritize, and track tasks seamlessly within a collaborative environment.
 
 ## Project Components
 

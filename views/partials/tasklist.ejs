@@ -1,6 +1,7 @@
 <div
 	hx-get="/tasks"
-	hx-trigger="every 5s"
+	hx-trigger="every 5s [!document.querySelector('details[open]')]"
+	hx-swap="outerHTML"
 	hx-include="#filter-select, #sort-select"
 	hx-vals='{"partial":"true"}'
 >
@@ -68,6 +69,13 @@
 				const statusLabel = hasStatus
 					? statusLabels[statusKey]
 					: (task.status || "Not set");
+
+				// Team tasks can go to anyone on the team; tasks with no team can only go to you.
+				const team = allTeams.find((t) => t.team_id === task.team_id);
+				const assignOptions = task.team_id ? (teamMembers[task.team_id] ?? []) : [user.email];
+				const assigneeLabel = task.assignee_email
+					? (userNames[task.assignee_email] ?? task.assignee_email)
+					: (team ? `Unassigned (${team.name})` : "Unassigned");
 				%>
 			<article class="task-card">
 			<h3><%= task.title %></h3>
@@ -86,18 +94,34 @@
 
 				<div>
 				<dt>Assigned to</dt>
-				<dd><%= task.assignee_email || "Unassigned" %></dd>
+				<dd>
+				<% if (isPreview) { %>
+					<%= assigneeLabel %>
+				<% } else { %>
+					<details class="status-menu assignee-menu" name="status-menu">
+					<summary title="Reassign"><%= assigneeLabel %></summary>
+					<div class="status-options">
+						<button type="button" name="assignee" value=""
+						hx-patch="/tasks/<%= task.id %>/assignee" hx-swap="none"
+						<%= !task.assignee_email ? "disabled" : "" %>>Unassigned</button>
+						<% assignOptions.forEach((email) => { %>
+						<button type="button" name="assignee" value="<%= email %>"
+						hx-patch="/tasks/<%= task.id %>/assignee" hx-swap="none"
+						<%= email === task.assignee_email ? "disabled" : "" %>><%= userNames[email] ?? email %></button>
+						<% }); %>
+					</div>
+					</details>
+				<% } %>
+				</dd>
 				</div>
 			</dl>
 
 			<div class="status-row">
-				<span class="badge status-<%= statusClass %>">
-				Status: <%= statusLabel %>
-				</span>
-
-				<% if (!isPreview) { %>
+				<% if (isPreview) { %>
+				<span class="badge status-<%= statusClass %>">Status: <%= statusLabel %></span>
+				<% } else { %>
 				<details class="status-menu" name="status-menu">
-				<summary aria-label="Change status" title="Change status">...</summary>
+				<summary class="badge status-<%= statusClass %>" title="Change status">Status: <%= statusLabel %></summary>
 				<div class="status-options">
 					<% Object.keys(statusLabels).forEach((key) => { %>
 					<button type="button" name="status" value="<%= statusClasses[key] %>"
@@ -106,6 +130,11 @@
 					<% }); %>
 				</div>
 				</details>
+
+				<%# openTaskForm is in partials/taskform.ejs %>
+				<button type="button" class="edit-button"
+				data-task="<%= JSON.stringify({ id: task.id, title: task.title, body: task.body, due_date: task.due_date, priority: task.priority, team_id: task.team_id }) %>"
+				onclick="openTaskForm(JSON.parse(this.dataset.task))">Edit task</button>
 				<% } %>
 			</div>
 			</article>

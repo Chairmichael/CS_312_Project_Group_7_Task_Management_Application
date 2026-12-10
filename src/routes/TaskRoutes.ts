@@ -16,7 +16,8 @@ const router = Router();
 router.use(requireLogin);
 router.get('/', tasks.list);
 router.post('/', tasks.create);
+router.post('/:id', tasks.update);
 router.patch('/:id/status', tasks.updateStatus);
-router.delete('/:id', tasks.remove);
+router.patch('/:id/assignee', tasks.updateAssignee);
 
 export default router;

@@ -1,0 +1,99 @@
+<%# Teams button and modal. myTeams, allTeams and teamMembers come from res.locals (see server.ts). %>
+<% const otherTeams = allTeams.filter((team) => !myTeams.some((mine) => mine.team_id === team.team_id)); %>
+<button type="button" onclick="document.getElementById('teams-dialog').showModal()">Teams</button>
+
+<dialog id="teams-dialog" class="modal">
+  <h2>Teams</h2>
+
+  <form action="/teams" method="post">
+    <label for="team-name">Create a team:</label>
+    <input type="text" id="team-name" name="name" placeholder="Team name" required>
+    <button type="submit">Create</button>
+  </form>
+
+  <form action="/teams/join" method="post">
+    <label for="join-team">Join a team:</label>
+    <select id="join-team" name="team_id" required>
+      <% if (otherTeams.length === 0) { %>
+      <option value="">No other teams</option>
+      <% } %>
+      <% otherTeams.forEach((team) => { %>
+      <option value="<%= team.team_id %>"><%= team.name %></option>
+      <% }); %>
+    </select>
+    <button type="submit">Join</button>
+  </form>
+
+  <form action="/teams/leave" method="post">
+    <label for="leave-team">Leave a team:</label>
+    <select id="leave-team" name="team_id" required>
+      <% if (myTeams.length === 0) { %>
+      <option value="">No teams to leave</option>
+      <% } %>
+      <% myTeams.forEach((team) => { %>
+      <option value="<%= team.team_id %>"><%= team.name %></option>
+      <% }); %>
+    </select>
+    <button type="submit">Leave</button>
+  </form>
+
+  <h3>Your teams</h3>
+  <% if (myTeams.length === 0) { %>
+  <p>You are not on a team yet.</p>
+  <% } %>
+  <% myTeams.forEach((team) => { %>
+  <div class="team-row">
+    <b><%= team.name %>:</b> <%= (teamMembers[team.team_id] ?? []).join(", ") %>
+  </div>
+  <% }); %>
+
+  <form method="dialog">
+    <button type="submit">Close</button>
+  </form>
+</dialog>
+
+<style>
+  /* Shared by every modal (also the new task form). */
+  .modal {
+    width: min(600px, 90vw);
+    padding: 1.5rem;
+    border: none;
+    border-radius: 8px;
+  }
+
+  .modal::backdrop {
+    background: rgb(0 0 0 / 0.4);
+  }
+
+  .modal h2 {
+    margin-top: 0;
+  }
+
+  #teams-dialog form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 1rem;
+  }
+
+  /* Override the nav button styles, since this dialog sits inside the nav. */
+  .modal button {
+    width: auto;
+    padding: 4px 12px;
+    background: #f4f6f8;
+    color: #243042;
+    cursor: pointer;
+  }
+
+  .modal input,
+  .modal select {
+    width: auto;
+    padding: 4px;
+    font: inherit;
+  }
+
+  .team-row {
+    margin-bottom: 8px;
+  }
+</style>
